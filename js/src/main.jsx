@@ -73,7 +73,7 @@ function enhanceSelect(wrapper) {
   const root = createRoot(mountEl);
   root.render(
     <>
-      {labelText && <label htmlFor={select.id}>{labelText}</label>}
+      {labelText && <label htmlFor={select.id} className="form-item__label">{labelText}</label>}
       <ReactSelectWidget
         options={options}
         value={currentValue}
