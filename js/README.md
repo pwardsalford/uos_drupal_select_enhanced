@@ -29,3 +29,8 @@ drush cr
 - **Styles:** `src/styles.css` uses `@tailwind` directives and `@apply` for the widget container
 
 You can use Tailwind utility classes in any component under `src/`; they will be included in the built CSS.
+
+## TODO
+
+- [ ] Check frontend output
+- [ ] Add settings for sortable
