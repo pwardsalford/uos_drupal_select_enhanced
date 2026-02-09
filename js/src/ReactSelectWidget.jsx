@@ -12,6 +12,7 @@ export default function ReactSelectWidget({
   inputId,
   placeholder,
   isMulti = false,
+  isRequired = false,
 }) {
   const [selected, setSelected] = useState(() => {
     if (isMulti && Array.isArray(value)) {
@@ -31,7 +32,8 @@ export default function ReactSelectWidget({
     } else if (selected) {
       selectEl.value = selected.value;
     } else {
-      selectEl.value = selectEl.multiple ? '' : (selectEl.querySelector('option[value="_none"]') ? '_none' : '');
+      // Clear selection - set to empty string
+      selectEl.value = '';
     }
     selectEl.dispatchEvent(new Event('change', { bubbles: true }));
   }, [selected, isMulti, selectEl]);
@@ -40,10 +42,74 @@ export default function ReactSelectWidget({
     setSelected(newValue);
   };
 
+  // Sync validation state from hidden select to react-select
+  const [hasError, setHasError] = useState(false);
+  
+  useEffect(() => {
+    if (!selectEl) return;
+    
+    // Check if select has error (Drupal adds form-item--error class and error message)
+    const checkError = () => {
+      const formItem = selectEl.closest('.form-item, .js-form-item');
+      if (!formItem) {
+        setHasError(false);
+        return;
+      }
+      
+      // Check for error message element (most reliable indicator of active error)
+      const hasErrorMessage = formItem.querySelector('.form-item__error-message') !== null;
+      
+      // Check for error classes on form-item wrapper (Claro uses form-item--error)
+      const hasFormItemError = formItem.classList.contains('form-item--error') || 
+                               formItem.classList.contains('error');
+      
+      // Check for error class directly on select element
+      const hasSelectError = selectEl.classList.contains('error');
+      
+      // Show error if there's an error message OR error classes
+      // Error message is the most reliable indicator
+      const hasError = hasErrorMessage || hasFormItemError || hasSelectError;
+      
+      setHasError(hasError);
+    };
+    
+    // Check initially (should be false unless there's already an error)
+    checkError();
+    
+    // Listen for DOM changes (Drupal adds error classes after validation)
+    const observer = new MutationObserver(checkError);
+    const formItem = selectEl.closest('.form-item, .js-form-item');
+    if (formItem) {
+      observer.observe(formItem, {
+        attributes: true,
+        attributeFilter: ['class'],
+        childList: true,
+        subtree: true,
+      });
+    }
+    
+    // Also listen for form validation events
+    const form = selectEl.closest('form');
+    if (form) {
+      form.addEventListener('invalid', checkError, true);
+      form.addEventListener('submit', (e) => {
+        // Check after a short delay to allow Drupal to add error classes
+        setTimeout(checkError, 100);
+      });
+    }
+    
+    return () => {
+      observer.disconnect();
+      if (form) {
+        form.removeEventListener('invalid', checkError, true);
+      }
+    };
+  }, [selectEl]);
+
   return (
-    <div className="uos-react-select">
+    <div className={`uos-react-select ${hasError ? 'error' : ''}`}>
       <Select
-        className="uos-react-select-container"
+        className={`uos-react-select-container ${hasError ? 'error' : ''}`}
         classNamePrefix="uos-react-select"
         inputId={inputId}
         value={selected}
@@ -54,6 +120,8 @@ export default function ReactSelectWidget({
         isMulti={isMulti}
         placeholder={placeholder || 'Select...'}
         noOptionsMessage={() => 'No options'}
+        aria-required={isRequired}
+        required={isRequired}
       />
     </div>
   );

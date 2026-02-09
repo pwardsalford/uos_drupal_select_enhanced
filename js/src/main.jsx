@@ -12,9 +12,13 @@ function getOptionsFromSelect(select) {
   optionEls.forEach((opt) => {
     const value = opt.value;
     const label = opt.textContent.trim();
+    // Skip "- None -" option (value is "_none" or empty, or label contains "None")
+    if (value === '_none' || value === '' || label.toLowerCase().includes('none')) {
+      return;
+    }
     options.push({
-      value: value === '' ? '_none' : value,
-      label: label || (value === '_none' ? '— None —' : value),
+      value: value,
+      label: label || value,
     });
   });
   return options;
@@ -28,9 +32,17 @@ function enhanceSelect(wrapper) {
   if (options.length === 0) return;
 
   const isMulti = select.multiple;
-  const currentValue = isMulti
+  let currentValue = isMulti
     ? Array.from(select.selectedOptions).map((o) => o.value)
     : select.value;
+  
+  // If current value is "_none" or empty, treat it as no selection
+  if (!isMulti && (currentValue === '_none' || currentValue === '')) {
+    currentValue = null;
+  } else if (isMulti) {
+    // Filter out "_none" from multi-select values
+    currentValue = currentValue.filter(v => v !== '_none' && v !== '');
+  }
 
   // Search for label in multiple places:
   // 1. Within wrapper
@@ -56,6 +68,17 @@ function enhanceSelect(wrapper) {
   // Get the label text - this might be empty if label wasn't rendered yet
   const labelText = labelEl ? labelEl.textContent.trim() : '';
   
+  // Check if field is required
+  const isRequired = select.hasAttribute('required') || 
+                     select.required || 
+                     (labelEl && (labelEl.classList.contains('form-required') || labelEl.classList.contains('js-form-required')));
+  
+  // Build label classes
+  const labelClasses = ['form-item__label'];
+  if (isRequired) {
+    labelClasses.push('js-form-required', 'form-required');
+  }
+  
   // For debugging - log what we found
   console.log('Label search for id:', select.id, 'found:', !!labelEl, 'text:', labelText);
   
@@ -67,13 +90,25 @@ function enhanceSelect(wrapper) {
   const mountEl = document.createElement('div');
   mountEl.className = 'uos-react-select-mount';
   select.parentNode.insertBefore(mountEl, select);
-  select.style.display = 'none';
+  
+  // Preserve required attribute on hidden select for Drupal validation
+  // Don't hide it completely - keep it in DOM but visually hidden so validation can find it
+  select.style.position = 'absolute';
+  select.style.left = '-9999px';
+  select.style.opacity = '0';
+  select.style.pointerEvents = 'none';
   select.dataset.uosReactSelect = 'true';
+  
+  // Ensure required attribute is set if field is required
+  if (isRequired) {
+    select.setAttribute('required', 'required');
+    select.setAttribute('aria-required', 'true');
+  }
 
   const root = createRoot(mountEl);
   root.render(
     <>
-      {labelText && <label htmlFor={select.id} className="form-item__label">{labelText}</label>}
+      {labelText && <label htmlFor={select.id} className={labelClasses.join(' ')}>{labelText}</label>}
       <ReactSelectWidget
         options={options}
         value={currentValue}
@@ -81,6 +116,7 @@ function enhanceSelect(wrapper) {
         inputId={select.id}
         placeholder="Select..."
         isMulti={isMulti}
+        isRequired={isRequired}
       />
     </>
   );
