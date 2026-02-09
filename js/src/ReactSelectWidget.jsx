@@ -9,6 +9,7 @@ export default function ReactSelectWidget({
   options,
   value,
   selectEl,
+  inputId,
   placeholder,
   isMulti = false,
 }) {
@@ -40,17 +41,20 @@ export default function ReactSelectWidget({
   };
 
   return (
-    <Select
-      className="uos-react-select-container"
-      classNamePrefix="uos-react-select"
-      value={selected}
-      onChange={handleChange}
-      options={options}
-      isClearable={true}
-      isSearchable={true}
-      isMulti={isMulti}
-      placeholder={placeholder || 'Select...'}
-      noOptionsMessage={() => 'No options'}
-    />
+    <div className="uos-react-select">
+      <Select
+        className="uos-react-select-container"
+        classNamePrefix="uos-react-select"
+        inputId={inputId}
+        value={selected}
+        onChange={handleChange}
+        options={options}
+        isClearable={true}
+        isSearchable={true}
+        isMulti={isMulti}
+        placeholder={placeholder || 'Select...'}
+        noOptionsMessage={() => 'No options'}
+      />
+    </div>
   );
 }

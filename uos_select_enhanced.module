@@ -78,6 +78,8 @@ function uos_select_enhanced_theme($existing, $type, $theme, $path) {
 function uos_select_enhanced_preprocess_uos_enhanced_select_wrapper(&$variables) {
   $element = $variables['element'];
   $variables['content'] = $element['#children'] ?? '';
+  $variables['title'] = $element['#title'] ?? '';
+  $variables['element_id'] = $element['#id'] ?? '';
   $variables['wrapper_attributes'] = new \Drupal\Core\Template\Attribute([
     'class' => [
       'uos-enhanced-select',

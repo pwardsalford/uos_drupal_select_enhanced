@@ -11,3 +11,8 @@
 .uos-react-select-container {
   @apply w-full;
 }
+
+/* Visible label (BEM element) */
+.uos-react-select__label {
+  @apply block mb-1 font-medium;
+}

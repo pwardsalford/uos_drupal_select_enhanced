@@ -32,6 +32,38 @@ function enhanceSelect(wrapper) {
     ? Array.from(select.selectedOptions).map((o) => o.value)
     : select.value;
 
+  // Search for label in multiple places:
+  // 1. Within wrapper
+  let labelEl = wrapper.querySelector(`label[for="${select.id}"]`);
+  
+  // 2. Parent elements (traverse up to 5 levels)
+  if (!labelEl) {
+    let parent = wrapper.parentElement;
+    let depth = 0;
+    while (parent && depth < 5) {
+      labelEl = parent.querySelector(`label[for="${select.id}"]`);
+      if (labelEl) break;
+      parent = parent.parentElement;
+      depth++;
+    }
+  }
+  
+  // 3. Using document-wide selector as last resort
+  if (!labelEl) {
+    labelEl = document.querySelector(`label[for="${select.id}"]`);
+  }
+  
+  // Get the label text - this might be empty if label wasn't rendered yet
+  const labelText = labelEl ? labelEl.textContent.trim() : '';
+  
+  // For debugging - log what we found
+  console.log('Label search for id:', select.id, 'found:', !!labelEl, 'text:', labelText);
+  
+  // Hide the original label if we found it (we'll replace it with React version)
+  if (labelEl) {
+    labelEl.style.display = 'none';
+  }
+
   const mountEl = document.createElement('div');
   mountEl.className = 'uos-react-select-mount';
   select.parentNode.insertBefore(mountEl, select);
@@ -40,13 +72,17 @@ function enhanceSelect(wrapper) {
 
   const root = createRoot(mountEl);
   root.render(
-    <ReactSelectWidget
-      options={options}
-      value={currentValue}
-      selectEl={select}
-      placeholder="Select..."
-      isMulti={isMulti}
-    />
+    <>
+      {labelText && <label htmlFor={select.id}>{labelText}</label>}
+      <ReactSelectWidget
+        options={options}
+        value={currentValue}
+        selectEl={select}
+        inputId={select.id}
+        placeholder="Select..."
+        isMulti={isMulti}
+      />
+    </>
   );
 }
 
