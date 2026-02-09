@@ -1,0 +1,87 @@
+<?php
+
+/**
+ * @file
+ * UOS Select Enhanced module.
+ *
+ * Custom enhanced select functionality.
+ */
+
+use Drupal\Core\Routing\RouteMatchInterface;
+
+/**
+ * Implements hook_help().
+ */
+function uos_select_enhanced_help($route_name, RouteMatchInterface $route_match) {
+  switch ($route_name) {
+    case 'help.page.uos_select_enhanced':
+      $output = '<h3>' . t('About') . '</h3>';
+      $output .= '<p>' . t('The UOS Select Enhanced module provides custom enhanced select functionality.') . '</p>';
+      return $output;
+  }
+}
+
+/**
+ * Implements hook_field_widget_info_alter().
+ *
+ * Allows the taxonomy reference field type to use core entity reference widgets
+ * (Autocomplete, Select list, etc.) in the Manage form display dropdown.
+ */
+function uos_select_enhanced_field_widget_info_alter(array &$info) {
+  $widgets = [
+    'entity_reference_autocomplete',
+    'entity_reference_autocomplete_tags',
+    'options_select',
+    'options_buttons',
+  ];
+  foreach ($widgets as $widget_id) {
+    if (isset($info[$widget_id]['field_types'])) {
+      $info[$widget_id]['field_types'][] = 'uos_taxonomy_reference';
+    }
+  }
+}
+
+/**
+ * Implements hook_field_formatter_info_alter().
+ *
+ * Allows the taxonomy reference field type to use core entity reference
+ * formatters (Label, Rendered entity, etc.) in the Manage display view.
+ */
+function uos_select_enhanced_field_formatter_info_alter(array &$info) {
+  $formatters = [
+    'entity_reference_label',
+    'entity_reference_entity_id',
+    'entity_reference_entity_view',
+  ];
+  foreach ($formatters as $formatter_id) {
+    if (isset($info[$formatter_id]['field_types'])) {
+      $info[$formatter_id]['field_types'][] = 'uos_taxonomy_reference';
+    }
+  }
+}
+
+/**
+ * Implements hook_theme().
+ */
+function uos_select_enhanced_theme($existing, $type, $theme, $path) {
+  return [
+    'uos_enhanced_select_wrapper' => [
+      'render element' => 'element',
+      'template' => 'uos-enhanced-select-wrapper',
+    ],
+  ];
+}
+
+/**
+ * Implements template_preprocess_HOOK() for uos_enhanced_select_wrapper.
+ */
+function uos_select_enhanced_preprocess_uos_enhanced_select_wrapper(&$variables) {
+  $element = $variables['element'];
+  $variables['content'] = $element['#children'] ?? '';
+  $variables['wrapper_attributes'] = new \Drupal\Core\Template\Attribute([
+    'class' => [
+      'uos-enhanced-select',
+      'uos-enhanced-select--entity-reference',
+    ],
+  ]);
+}

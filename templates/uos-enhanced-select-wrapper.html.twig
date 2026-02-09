@@ -1,0 +1,23 @@
+{#
+/**
+ * @file
+ * Theme wrapper for the Enhanced select list widget.
+ *
+ * Wraps the form element with BEM classes for custom styling and markup.
+ *
+ * Available variables:
+ * - content: The rendered form element (label + select + description, etc.).
+ * - wrapper_attributes: HTML attributes for the outer wrapper (block).
+ *
+ * BEM structure:
+ * - .uos-enhanced-select (block)
+ * - .uos-enhanced-select__field (element wrapping the inner content)
+ *
+ * @ingroup themeable
+ */
+#}
+<div{{ wrapper_attributes }}>
+  <div class="uos-enhanced-select__field">
+    {{ content }}
+  </div>
+</div>

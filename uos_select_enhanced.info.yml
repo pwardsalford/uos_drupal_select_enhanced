@@ -1,0 +1,9 @@
+name: 'UOS Select Enhanced'
+description: 'Custom enhanced select functionality. Replicates the Reference field type for taxonomies.'
+type: module
+core_version_requirement: ^10
+package: Custom
+dependencies:
+  - drupal:field
+  - drupal:taxonomy
+  - uos_form_select_filter:uos_form_select_filter
