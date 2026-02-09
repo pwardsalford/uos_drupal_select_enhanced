@@ -25,6 +25,7 @@
   cursor: pointer;
 }
 
+/* Increase specificity to override form-element styles */
 .uos-react-select .uos-react-select__control {
   border-color: var(--input-border-color);
 }
@@ -94,7 +95,11 @@
   border-radius: var(--input-border-radius-size, 2px);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   background: var(--input-bg-color, #fff);
-  margin-top: 0.25rem;
+}
+
+/* Increase specificity to override form-element styles */
+.uos-react-select .uos-react-select__menu {
+  margin-top: 0;
 }
 
 .uos-react-select__option {
