@@ -45,6 +45,9 @@ class EntityReferenceEnhancedSelectWidget extends OptionsSelectWidget {
     // Add custom wrapper with BEM classes for theming (template + markup).
     $element['#theme_wrappers'][] = 'uos_enhanced_select_wrapper';
 
+    // Attach React Select (clearable, searchable) enhancement.
+    $element['#attached']['library'][] = 'uos_select_enhanced/react_select';
+
     return $element;
   }
 

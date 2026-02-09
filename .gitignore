@@ -1,0 +1,16 @@
+# Dependencies
+js/node_modules/
+
+# Build output
+# js/dist/
+
+# Lock file (optional: remove if you want to commit exact versions)
+# js/package-lock.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.sublime-*

@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Container for the React Select widget (BEM block + Tailwind) */
+.uos-react-select-mount {
+  @apply min-w-[12rem] w-full;
+}
+
+/* react-select v5 uses Emotion; ensure container doesn't break layout */
+.uos-react-select-container {
+  @apply w-full;
+}

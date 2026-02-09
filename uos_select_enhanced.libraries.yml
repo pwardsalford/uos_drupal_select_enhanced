@@ -1,0 +1,9 @@
+react_select:
+  js:
+    js/dist/react-select-widget.js: { minified: true }
+  css:
+    theme:
+      js/dist/react-select-widget.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
