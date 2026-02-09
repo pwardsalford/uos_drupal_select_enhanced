@@ -32,16 +32,86 @@ function enhanceSelect(wrapper) {
   if (options.length === 0) return;
 
   const isMulti = select.multiple;
-  let currentValue = isMulti
-    ? Array.from(select.selectedOptions).map((o) => o.value)
-    : select.value;
+  let currentValue;
   
-  // If current value is "_none" or empty, treat it as no selection
-  if (!isMulti && (currentValue === '_none' || currentValue === '')) {
-    currentValue = null;
-  } else if (isMulti) {
+  if (isMulti) {
+    // Read the initial order from data attribute (set by Drupal PHP)
+    // This contains the order as saved in the node (delta order)
+    const initialOrderAttr = select.getAttribute('data-initial-order');
+    let savedOrder = [];
+    
+    if (initialOrderAttr) {
+      // Use the saved order from data attribute - this is the correct order
+      savedOrder = initialOrderAttr.split(',').filter(v => v !== '' && v !== '_none');
+    }
+    
+    // Get currently selected values (might be in DOM/taxonomy order)
+    const selectedValues = Array.from(select.selectedOptions).map((o) => o.value)
+      .filter(v => v !== '_none' && v !== '');
+    
+    // Check if saved order contains the same values (order-independent check)
+    const savedSet = new Set(savedOrder);
+    const selectedSet = new Set(selectedValues);
+    const sameValues = savedOrder.length === selectedValues.length && 
+      savedOrder.every(v => selectedSet.has(v)) &&
+      selectedValues.every(v => savedSet.has(v));
+    
+    // Use saved order if it exists and contains the same values
+    // This preserves the delta order from Drupal, not the taxonomy/DOM order
+    const orderedValues = (savedOrder.length > 0 && sameValues) ? savedOrder : selectedValues;
+    
     // Filter out "_none" from multi-select values
-    currentValue = currentValue.filter(v => v !== '_none' && v !== '');
+    currentValue = orderedValues.filter(v => v !== '_none' && v !== '');
+    
+    // Reorder the DOM immediately to match the saved/selected order (before React takes over)
+    // This ensures the order is preserved when we sync back
+    if (currentValue.length > 0) {
+      const allOptions = Array.from(select.options);
+      const optionMap = new Map();
+      allOptions.forEach(opt => optionMap.set(opt.value, opt));
+      
+      const orderedOptions = [];
+      const remainingOptions = [];
+      
+      // Add selected options in the preserved order
+      currentValue.forEach(val => {
+        const opt = optionMap.get(val);
+        if (opt) orderedOptions.push(opt);
+      });
+      
+      // Add unselected options
+      allOptions.forEach(opt => {
+        if (!currentValue.includes(opt.value)) {
+          remainingOptions.push(opt);
+        }
+      });
+      
+      // Reorder DOM to preserve selected order
+      while (select.firstChild) {
+        select.removeChild(select.firstChild);
+      }
+      
+      [...orderedOptions, ...remainingOptions].forEach(opt => {
+        select.appendChild(opt);
+      });
+      
+      // Re-set selected state
+      orderedOptions.forEach(opt => opt.selected = true);
+      remainingOptions.forEach(opt => opt.selected = false);
+      
+      // Update data attribute with current order
+      select.setAttribute('data-initial-order', currentValue.join(','));
+      
+      // Re-read selectedOptions now that DOM is reordered
+      currentValue = Array.from(select.selectedOptions).map((o) => o.value)
+        .filter(v => v !== '_none' && v !== '');
+    }
+  } else {
+    currentValue = select.value;
+    // If current value is "_none" or empty, treat it as no selection
+    if (currentValue === '_none' || currentValue === '') {
+      currentValue = null;
+    }
   }
 
   // Search for label in multiple places:
@@ -78,9 +148,6 @@ function enhanceSelect(wrapper) {
   if (isRequired) {
     labelClasses.push('js-form-required', 'form-required');
   }
-  
-  // For debugging - log what we found
-  console.log('Label search for id:', select.id, 'found:', !!labelEl, 'text:', labelText);
   
   // Hide the original label if we found it (we'll replace it with React version)
   if (labelEl) {

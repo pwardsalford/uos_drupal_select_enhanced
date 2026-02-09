@@ -88,3 +88,4 @@ function uos_select_enhanced_preprocess_uos_enhanced_select_wrapper(&$variables)
     'data-uos-react-select' => 'true',
   ]);
 }
+
