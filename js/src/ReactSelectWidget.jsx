@@ -1,9 +1,52 @@
 import React, { useState, useEffect } from 'react';
-import Select from 'react-select';
+import Select, { components } from 'react-select';
+import {
+  SortableContainer,
+  SortableElement,
+  SortableHandle,
+} from 'react-sortable-hoc';
+
+/**
+ * Helper function to move items in an array.
+ */
+function arrayMove(array, from, to) {
+  const slicedArray = array.slice();
+  slicedArray.splice(
+    to < 0 ? array.length + to : to,
+    0,
+    slicedArray.splice(from, 1)[0]
+  );
+  return slicedArray;
+}
+
+/**
+ * Sortable MultiValue component - prevents menu toggle when dragging.
+ */
+const SortableMultiValue = SortableElement((props) => {
+  const onMouseDown = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const innerProps = { ...props.innerProps, onMouseDown };
+  return <components.MultiValue {...props} innerProps={innerProps} />;
+});
+
+/**
+ * Sortable MultiValueLabel component - provides drag handle.
+ */
+const SortableMultiValueLabel = SortableHandle((props) => (
+  <components.MultiValueLabel {...props} />
+));
+
+/**
+ * Sortable Select container wrapper.
+ */
+const SortableSelect = SortableContainer(Select);
 
 /**
  * React Select widget: clearable and searchable.
  * Syncs the selected value back to the native Drupal select (hidden) for form submission.
+ * Supports drag-and-drop sorting for multi-select fields.
  */
 export default function ReactSelectWidget({
   options,
@@ -39,6 +82,13 @@ export default function ReactSelectWidget({
   }, [selected, isMulti, selectEl]);
 
   const handleChange = (newValue) => {
+    setSelected(newValue);
+  };
+
+  // Handle sort end for multi-select
+  const onSortEnd = ({ oldIndex, newIndex }) => {
+    if (!isMulti || !Array.isArray(selected)) return;
+    const newValue = arrayMove(selected, oldIndex, newIndex);
     setSelected(newValue);
   };
 
@@ -106,23 +156,47 @@ export default function ReactSelectWidget({
     };
   }, [selectEl]);
 
+  // Common Select props
+  const selectProps = {
+    className: `uos-react-select-container ${hasError ? 'error' : ''}`,
+    classNamePrefix: 'uos-react-select',
+    inputId: inputId,
+    value: selected,
+    onChange: handleChange,
+    options: options,
+    isClearable: true,
+    isSearchable: true,
+    isMulti: isMulti,
+    placeholder: placeholder || 'Select...',
+    noOptionsMessage: () => 'No options',
+    'aria-required': isRequired ? 'true' : undefined,
+    required: isRequired,
+  };
+
+  // Use SortableSelect for multi-select, regular Select for single select
+  if (isMulti) {
+    return (
+      <div className={`uos-react-select ${hasError ? 'error' : ''}`}>
+        <SortableSelect
+          {...selectProps}
+          useDragHandle
+          axis="xy"
+          onSortEnd={onSortEnd}
+          distance={4}
+          getHelperDimensions={({ node }) => node.getBoundingClientRect()}
+          components={{
+            MultiValue: SortableMultiValue,
+            MultiValueLabel: SortableMultiValueLabel,
+          }}
+          closeMenuOnSelect={false}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={`uos-react-select ${hasError ? 'error' : ''}`}>
-      <Select
-        className={`uos-react-select-container ${hasError ? 'error' : ''}`}
-        classNamePrefix="uos-react-select"
-        inputId={inputId}
-        value={selected}
-        onChange={handleChange}
-        options={options}
-        isClearable={true}
-        isSearchable={true}
-        isMulti={isMulti}
-        placeholder={placeholder || 'Select...'}
-        noOptionsMessage={() => 'No options'}
-        aria-required={isRequired}
-        required={isRequired}
-      />
+      <Select {...selectProps} />
     </div>
   );
 }
